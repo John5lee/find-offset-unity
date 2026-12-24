@@ -1,0 +1,32 @@
+name: Build dylib
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      - name: Build NexusOffsetDump.dylib
+        run: |
+          chmod +x build.sh
+          ./build.sh
+          ls -la NexusOffsetDump.dylib
+      - name: Upload dylib artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: NexusOffsetDump-dylib
+          path: NexusOffsetDump.dylib
+      - name: Publish public release
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release view latest >/dev/null 2>&1 || gh release create latest --title "NexusOffsetDump - Latest build" --notes "Ban build moi nhat cua NexusOffsetDump.dylib. Tai truc tiep, khong can dang nhap GitHub."
+          gh release upload latest NexusOffsetDump.dylib --clobber
